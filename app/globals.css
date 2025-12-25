@@ -1,26 +1,329 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@plugin "tailwindcss-animate";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+    --color-background: hsl(var(--background));
+    --color-foreground: hsl(var(--foreground));
+
+    --color-card: hsl(var(--card));
+    --color-card-foreground: hsl(var(--card-foreground));
+
+    --color-popover: hsl(var(--popover));
+    --color-popover-foreground: hsl(var(--popover-foreground));
+
+    --color-primary: hsl(var(--primary));
+    --color-primary-foreground: hsl(var(--primary-foreground));
+
+    --color-secondary: hsl(var(--secondary));
+    --color-secondary-foreground: hsl(var(--secondary-foreground));
+
+    --color-muted: hsl(var(--muted));
+    --color-muted-foreground: hsl(var(--muted-foreground));
+
+    --color-accent: hsl(var(--accent));
+    --color-accent-foreground: hsl(var(--accent-foreground));
+
+    --color-destructive: hsl(var(--destructive));
+    --color-destructive-foreground: hsl(var(--destructive-foreground));
+
+    --color-border: hsl(var(--border));
+    --color-input: hsl(var(--input));
+    --color-ring: hsl(var(--ring));
+
+    --color-chart-1: hsl(var(--chart-1));
+    --color-chart-2: hsl(var(--chart-2));
+    --color-chart-3: hsl(var(--chart-3));
+    --color-chart-4: hsl(var(--chart-4));
+    --color-chart-5: hsl(var(--chart-5));
+
+    --radius-lg: var(--radius);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-sm: calc(var(--radius) - 4px);
+
+    /* Aurora Animations (Optimized for GPU) */
+    @keyframes aurora-flow {
+        0% {
+            transform: translate3d(0, 0, 0) scale(1);
+            opacity: 0.5;
+        }
+
+        50% {
+            transform: translate3d(20px, -20px, 0) scale(1.1);
+            opacity: 0.8;
+        }
+
+        100% {
+            transform: translate3d(0, 0, 0) scale(1);
+            opacity: 0.5;
+        }
+    }
+
+    @keyframes aurora-mesh {
+        0% {
+            transform: rotate(0deg) scale(1);
+        }
+
+        33% {
+            transform: rotate(120deg) scale(1.2);
+        }
+
+        66% {
+            transform: rotate(240deg) scale(0.8);
+        }
+
+        100% {
+            transform: rotate(360deg) scale(1);
+        }
+    }
+
+    @keyframes aurora-morph {
+        0% {
+            transform: translate3d(0, 0, 0) scale(1);
+            border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
+        }
+
+        50% {
+            transform: translate3d(50px, -30px, 0) scale(1.1);
+            border-radius: 30% 60% 70% 40% / 50% 60% 30% 60%;
+        }
+
+        100% {
+            transform: translate3d(0, 0, 0) scale(1);
+            border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
+        }
+    }
+
+    @keyframes aurora-drift {
+        0% {
+            transform: translate3d(0, 0, 0) rotate(0deg);
+            opacity: 0.3;
+        }
+
+        50% {
+            transform: translate3d(30px, 20px, 0) rotate(180deg);
+            opacity: 0.6;
+        }
+
+        100% {
+            transform: translate3d(0, 0, 0) rotate(360deg);
+            opacity: 0.3;
+        }
+    }
+
+    --animate-aurora-flow: aurora-flow 10s ease-in-out infinite;
+    --animate-aurora-mesh: aurora-mesh 20s linear infinite;
+    --animate-aurora-morph: aurora-morph 15s ease-in-out infinite alternate;
+    --animate-aurora-drift: aurora-drift 25s linear infinite;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/*
+  The default border color has changed to `currentColor` in Tailwind CSS v4,
+  so we've added these compatibility styles to sure everything still looks the same.
+*/
+@layer base {
+
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--color-gray-200, currentColor);
+    }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@layer utilities {
+    body {
+        font-family: var(--font-inter), Arial, Helvetica, sans-serif;
+    }
+
+    /* Glass Panel Utility */
+    .glass-panel {
+        @apply bg-white/70 dark:bg-zinc-900/60 backdrop-blur-xl border border-zinc-200 dark:border-white/10 shadow-xl;
+    }
+
+    /* Enhanced Typography Hierarchy */
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        @apply font-semibold tracking-tight;
+    }
+
+    h1 {
+        @apply text-3xl sm:text-4xl lg:text-5xl;
+    }
+
+    h2 {
+        @apply text-2xl sm:text-3xl;
+    }
+
+    h3 {
+        @apply text-xl sm:text-2xl;
+    }
+
+    /* Gradient Text Utility */
+    .text-gradient {
+        background: linear-gradient(135deg,
+                hsl(var(--aurora-1)),
+                hsl(var(--aurora-2)));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .text-gradient-aurora {
+        background: linear-gradient(135deg,
+                hsl(263, 70%, 58%),
+                hsl(292, 84%, 61%),
+                hsl(199, 89%, 48%));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    /* Enhanced Focus States for Accessibility */
+    .focus-ring {
+        @apply focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:ring-offset-2;
+        @apply dark:focus:ring-offset-zinc-900;
+    }
+
+    .focus-ring-inset {
+        @apply focus:outline-none focus:ring-2 focus:ring-inset focus:ring-violet-500/50;
+    }
+
+    /* Skeleton Loading Animation */
+    @keyframes skeleton-shimmer {
+        0% {
+            background-position: -200% 0;
+        }
+
+        100% {
+            background-position: 200% 0;
+        }
+    }
+
+    .skeleton {
+        @apply animate-pulse rounded-lg bg-zinc-200/50 dark:bg-zinc-800/50;
+        background: linear-gradient(90deg,
+                transparent,
+                rgba(255, 255, 255, 0.2),
+                transparent);
+        background-size: 200% 100%;
+        animation: skeleton-shimmer 1.5s ease-in-out infinite;
+    }
+
+    .skeleton-dark {
+        background: linear-gradient(90deg,
+                transparent,
+                rgba(255, 255, 255, 0.05),
+                transparent);
+        background-size: 200% 100%;
+        animation: skeleton-shimmer 1.5s ease-in-out infinite;
+    }
+
+    /* Smooth Scrolling */
+    html {
+        scroll-behavior: smooth;
+    }
+
+    /* Hide scrollbar but keep functionality */
+    .scrollbar-hide {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+
+    .scrollbar-hide::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* Custom Scrollbar */
+    .scrollbar-custom::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    .scrollbar-custom::-webkit-scrollbar-track {
+        @apply bg-zinc-100 dark:bg-zinc-800;
+    }
+
+    .scrollbar-custom::-webkit-scrollbar-thumb {
+        @apply bg-zinc-300 dark:bg-zinc-600 rounded-full;
+    }
+
+    .scrollbar-custom::-webkit-scrollbar-thumb:hover {
+        @apply bg-zinc-400 dark:bg-zinc-500;
+    }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+    :root {
+        --background: 0 0% 100%;
+        --foreground: 240 10% 3.9%;
+        --card: 0 0% 100%;
+        --card-foreground: 240 10% 3.9%;
+        --popover: 0 0% 100%;
+        --popover-foreground: 240 10% 3.9%;
+        --primary: 240 5.9% 10%;
+        --primary-foreground: 0 0% 98%;
+        --secondary: 240 4.8% 95.9%;
+        --secondary-foreground: 240 5.9% 10%;
+        --muted: 240 4.8% 95.9%;
+        --muted-foreground: 240 3.8% 46.1%;
+        --accent: 240 4.8% 95.9%;
+        --accent-foreground: 240 5.9% 10%;
+        --destructive: 0 84.2% 60.2%;
+        --destructive-foreground: 0 0% 98%;
+        --border: 240 5.9% 90%;
+        --input: 240 5.9% 90%;
+        --ring: 263 70% 58%;
+        --radius: 0.75rem;
+        /* More rounded for modern feel */
+        --chart-1: 12 76% 61%;
+        --chart-2: 173 58% 39%;
+        --chart-3: 197 37% 24%;
+        --chart-4: 43 74% 66%;
+        --chart-5: 27 87% 67%;
+
+        /* VibeArchitect Aurora Tokens */
+        --aurora-1: 263 70% 58%;
+        /* Electric Violet */
+        --aurora-2: 292 84% 61%;
+        /* Cyber Fuchsia */
+        --aurora-3: 199 89% 48%;
+        /* Deep Cyan */
+        --aurora-4: 210 100% 50%;
+        /* Deep Indigo */
+    }
+
+    .dark {
+        --background: 240 6% 8%;
+        --foreground: 0 0% 98%;
+        --card: 240 10% 3.9%;
+        --card-foreground: 0 0% 98%;
+        --popover: 240 10% 3.9%;
+        --popover-foreground: 0 0% 98%;
+        --primary: 0 0% 98%;
+        --primary-foreground: 240 5.9% 10%;
+        --secondary: 240 3.7% 15.9%;
+        --secondary-foreground: 0 0% 98%;
+        --muted: 240 3.7% 15.9%;
+        --muted-foreground: 240 5% 64.9%;
+        --accent: 240 3.7% 15.9%;
+        --accent-foreground: 0 0% 98%;
+        --destructive: 0 62.8% 30.6%;
+        --destructive-foreground: 0 0% 98%;
+        --border: 240 3.7% 15.9%;
+        --input: 240 3.7% 15.9%;
+        --ring: 240 4.9% 83.9%;
+        --chart-1: 220 70% 50%;
+        --chart-2: 160 60% 45%;
+        --chart-3: 30 80% 55%;
+        --chart-4: 280 65% 60%;
+        --chart-5: 340 75% 55%;
+    }
 }
