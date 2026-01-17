@@ -26,11 +26,20 @@ export function AnticipatoryManager() {
         return () => clearTimeout(timer);
     }, []);
 
-    // Apply low-power mode when battery is low (only after mounted)
+    // Apply performance modes (low battery or slow network)
     useEffect(() => {
         if (!mounted) return;
+
+        const isLowPerformance = battery.isLowPower || network.mode === "slow";
+
+        if (isLowPerformance) {
+            document.body.classList.add("performance-mode");
+        } else {
+            document.body.classList.remove("performance-mode");
+        }
+
         applyLowPowerMode(battery.isLowPower);
-    }, [battery.isLowPower, mounted]);
+    }, [battery.isLowPower, network.mode, mounted]);
 
     // Adaptive Model Selection: Switch to lighter model on slow networks (only after mounted)
     useEffect(() => {

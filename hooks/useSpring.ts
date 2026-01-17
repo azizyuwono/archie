@@ -34,7 +34,7 @@ export function useSpring(
   const frameRef = useRef<number | null>(null);
   const lastTimeRef = useRef<number | null>(null);
 
-  const animate = useCallback(() => {
+  const animate = useCallback(function animate() {
     const now = performance.now();
     const deltaTime = lastTimeRef.current ? Math.min((now - lastTimeRef.current) / 1000, 0.064) : 0.016;
     lastTimeRef.current = now;

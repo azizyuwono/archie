@@ -128,24 +128,45 @@ function jsonToMarkdown(data: any, depth = 0): string {
   return String(data);
 }
 
-async function safeAwaitText(maybeResponse: any): Promise<string | null> {
+interface GeminiPart {
+  text?: string;
+}
+
+interface GeminiContent {
+  parts?: GeminiPart[];
+}
+
+interface GeminiCandidate {
+  content?: GeminiContent;
+}
+
+interface GeminiResponse {
+  candidates?: GeminiCandidate[];
+  text?: () => string | Promise<string>;
+  output?: { text?: string };
+  outputText?: string;
+}
+
+async function safeAwaitText(maybeResponse: unknown): Promise<string | null> {
   try {
     if (!maybeResponse) return null;
     if (typeof maybeResponse === "string") return maybeResponse;
 
-    if (typeof maybeResponse.text === "function") {
-      const t = await maybeResponse.text();
+    const res = maybeResponse as GeminiResponse;
+
+    if (typeof res.text === "function") {
+      const t = await res.text();
       return typeof t === "string" ? t : String(t);
     }
     
-    if (Array.isArray(maybeResponse.candidates) && maybeResponse.candidates.length) {
-      return maybeResponse.candidates
-        .map((c: any) => c.content?.parts?.map((p: any) => p.text).join("") || "")
+    if (Array.isArray(res.candidates) && res.candidates.length) {
+      return res.candidates
+        .map((c: GeminiCandidate) => c.content?.parts?.map((p: GeminiPart) => p.text).join("") || "")
         .join("\n");
     }
 
-    if (maybeResponse.output?.text) return maybeResponse.output.text;
-    if (typeof maybeResponse.outputText === "string") return maybeResponse.outputText;
+    if (res.output?.text) return res.output.text;
+    if (typeof res.outputText === "string") return res.outputText;
 
     return JSON.stringify(maybeResponse);
   } catch (e) {
@@ -279,7 +300,7 @@ async function callGemini<T>(
   userPrompt: string,
   model: AIModel,
   apiKey: string,
-  customParser?: (json: any) => T,
+  customParser?: (json: Record<string, unknown>) => T,
   opts?: { temperature?: number; timeoutMs?: number; maxRetries?: number; useJsonMode?: boolean }
 ): Promise<T> {
   if (!apiKey?.trim()) {
@@ -1383,7 +1404,7 @@ export async function generateFinalAssets(input: FinalInput): Promise<{ masterPr
     NO additional text. NO markdown code fences. JUST the JSON object.
   `;
 
-  return callGemini(systemPrompt, userMessage, input.model, input.apiKey, (json) => {
+  return callGemini(systemPrompt, userMessage, input.model, input.apiKey, (json: Record<string, unknown>) => {
     if (!json.masterPrompt || !json.cursorRules) {
       throw { message: "Missing keys", code: "PARSE_ERROR" };
     }
@@ -1392,10 +1413,10 @@ export async function generateFinalAssets(input: FinalInput): Promise<{ masterPr
     let rules = json.cursorRules;
     
     // Ensure Strings
-    if (typeof prompt !== 'string') prompt = jsonToMarkdown(prompt);
-    if (typeof rules !== 'string') rules = jsonToMarkdown(rules);
+    const promptStr = typeof prompt === 'string' ? prompt : jsonToMarkdown(prompt);
+    const rulesStr = typeof rules === 'string' ? rules : jsonToMarkdown(rules);
     
-    return { masterPrompt: prompt, cursorRules: rules };
+    return { masterPrompt: promptStr, cursorRules: rulesStr };
   }, { temperature: 0.2, timeoutMs: 120000, useJsonMode: true, maxRetries: 2 });
 }
 

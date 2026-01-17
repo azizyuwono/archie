@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Quicksand:wght@400;700&display=swap');
 
 @plugin "tailwindcss-animate";
 
@@ -137,6 +138,18 @@
 @layer utilities {
     body {
         font-family: var(--font-inter), Arial, Helvetica, sans-serif;
+        transition: background-color 0.5s ease;
+    }
+
+    /* Performance Mode Optimizations */
+    body.performance-mode .aurora-blob-secondary {
+        display: none !important;
+    }
+
+    body.performance-mode .aurora-blob {
+        animation-duration: 30s !important;
+        opacity: 0.1 !important;
+        filter: blur(150px) !important;
     }
 
     /* Glass Panel Utility */
