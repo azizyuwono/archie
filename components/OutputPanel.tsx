@@ -18,6 +18,9 @@ import {
 import { MarkdownRenderer } from "./shared/MarkdownRenderer";
 import { MasterPromptViewer } from "./MasterPromptViewer";
 import { TableOfContents } from "./TableOfContents";
+import { MoodBoard } from "./MoodBoard";
+import { generateScaffold, flattenProject } from "@/lib/scaffolder";
+import { useWizard } from "@/contexts/WizardContext";
 import { toast } from "@/components/ui/sonner";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -410,6 +413,25 @@ export function OutputPanel({ outputs, isGenerating, appName }: OutputPanelProps
         }
     };
 
+    const { formData } = useWizard();
+
+    const handleDownloadScaffold = () => {
+        try {
+            const project = generateScaffold(appName || "my-app", formData.techStack, formData.vibe);
+            const flattened = flattenProject(project);
+            const blob = new Blob([JSON.stringify(flattened, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `${project.name}-scaffold.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            toast.success("Project scaffold generated!");
+        } catch (e) {
+            toast.error("Failed to generate scaffold");
+        }
+    };
+
     return (
         <>
             <Card className="glass-panel overflow-hidden rounded-2xl">
@@ -476,11 +498,21 @@ export function OutputPanel({ outputs, isGenerating, appName }: OutputPanelProps
                         </div>
                     ) : (
                         <Tabs defaultValue="prd" className="w-full">
-                            <TabsList className="grid w-full grid-cols-3 bg-zinc-100/80 dark:bg-zinc-800/80">
+                            <TabsList className="grid w-full grid-cols-4 bg-zinc-100/80 dark:bg-zinc-800/80">
                                 <TabsTrigger value="prd">📄 PRD</TabsTrigger>
+                                <TabsTrigger value="visuals">🎨 Visuals</TabsTrigger>
                                 <TabsTrigger value="prompt">🎯 Master Prompt</TabsTrigger>
                                 <TabsTrigger value="cursorrules">⚙️ Cursor Rules</TabsTrigger>
                             </TabsList>
+
+                            <TabsContent value="visuals" className="space-y-3 mt-4 slide-in-bottom">
+                                <div className="flex justify-between items-center">
+                                    <span className="text-xs text-zinc-500 font-medium">
+                                        Design tokens and visual direction
+                                    </span>
+                                </div>
+                                <MoodBoard />
+                            </TabsContent>
 
                             <TabsContent value="prd" className="space-y-3 mt-4 slide-in-right">
                                 <div className="flex justify-between items-center">
@@ -488,6 +520,15 @@ export function OutputPanel({ outputs, isGenerating, appName }: OutputPanelProps
                                         Comprehensive Product Requirements Document
                                     </span>
                                     <div className="flex gap-2">
+                                        <Button
+                                            onClick={handleDownloadScaffold}
+                                            size="sm"
+                                            variant="outline"
+                                            className="text-xs h-7 border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20"
+                                        >
+                                            <Code2 className="h-3 w-3 mr-1.5" />
+                                            Scaffold
+                                        </Button>
                                         <Button
                                             onClick={handleExportPDF}
                                             disabled={isExporting || !outputs.prd}

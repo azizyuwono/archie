@@ -83,7 +83,7 @@ export function GenerationProvider({
         }, 1000); // Debounce save
 
         return () => clearTimeout(timeout);
-    }, [prdLogic.editablePRD, assetLogic.outputs]);
+    }, [prdLogic.editablePRD, assetLogic.outputs, assetLogic.outputs.prd]);
 
     // 3. Combined Context Value (Memoized to prevent infinite re-renders)
     const contextValue: GenerationContextType = useMemo(() => ({
@@ -114,6 +114,7 @@ export function GenerationProvider({
         assetLogic.handlePrefetch,
         assetLogic.isGeneratingAssets,
         assetLogic.timeRemaining,
+        assetLogic.progress // Added missing progress dep
     ]);
 
     return (

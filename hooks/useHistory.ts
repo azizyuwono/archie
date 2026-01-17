@@ -45,14 +45,12 @@ function loadHistoryFromStorage(): HistoryItem[] {
 }
 
 export function useHistory() {
-  // Initialize with empty array to match server-side rendering
-  const [history, setHistory] = useState<HistoryItem[]>([]);
+  // Initialize with lazy state to avoid double-render and cascading render warnings
+  const [history, setHistory] = useState<HistoryItem[]>(() => loadHistoryFromStorage());
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // Load from localStorage after mount
+  // Mark as loaded after mount to enable persistence effect
   useEffect(() => {
-    const stored = loadHistoryFromStorage();
-    setHistory(stored);
     setIsLoaded(true);
   }, []);
 
