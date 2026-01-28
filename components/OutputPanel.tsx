@@ -1,27 +1,20 @@
 "use client";
 
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "./CopyButton";
 import {
-    FileText,
-    Code2,
-    Settings2,
     Sparkles,
     Download,
     Loader2,
     FileCode,
-    Wand2,
 } from "lucide-react";
 import { MarkdownRenderer } from "./shared/MarkdownRenderer";
 import { MasterPromptViewer } from "./MasterPromptViewer";
 import { TableOfContents } from "./TableOfContents";
 import { toast } from "@/components/ui/sonner";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import rehypeRaw from "rehype-raw";
 import { marked } from "marked";
 
 
@@ -60,9 +53,6 @@ export function OutputPanel({ outputs, isGenerating, appName }: OutputPanelProps
             });
 
             const htmlContent = marked.parse(outputs.prd) as string;
-            const fileName = `${(appName || "Project").replace(/[^a-zA-Z0-9]/g, "_")}_PRD_${new Date().toISOString().split('T')[0]}.pdf`;
-
-
 
             // Build HTML with modern professional styles
             const printHTML = `

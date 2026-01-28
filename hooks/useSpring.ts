@@ -33,8 +33,10 @@ export function useSpring(
   const targetRef = useRef(targetValue);
   const frameRef = useRef<number | null>(null);
   const lastTimeRef = useRef<number | null>(null);
+  const animateRef = useRef<() => void>(null);
 
-  const animate = useCallback(() => {
+  // Define the animation step
+  const step = useCallback(() => {
     const now = performance.now();
     const deltaTime = lastTimeRef.current ? Math.min((now - lastTimeRef.current) / 1000, 0.064) : 0.016;
     lastTimeRef.current = now;
@@ -63,9 +65,16 @@ export function useSpring(
       lastTimeRef.current = null;
     } else {
       setCurrentValue(spring.value);
-      frameRef.current = requestAnimationFrame(animate);
+      if (animateRef.current) {
+        frameRef.current = requestAnimationFrame(animateRef.current);
+      }
     }
   }, [stiffness, damping, mass]);
+
+  // Keep ref up to date
+  useEffect(() => {
+    animateRef.current = step;
+  }, [step]);
 
   const setTarget = useCallback(
     (newTarget: number) => {
@@ -73,10 +82,12 @@ export function useSpring(
 
       if (frameRef.current === null) {
         lastTimeRef.current = null;
-        frameRef.current = requestAnimationFrame(animate);
+        if (animateRef.current) {
+          frameRef.current = requestAnimationFrame(animateRef.current);
+        }
       }
     },
-    [animate]
+    []
   );
 
   // Update target when prop changes

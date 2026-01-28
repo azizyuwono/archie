@@ -78,8 +78,9 @@ function APIKeyInput({ model, onKeyChange }: APIKeyInputProps) {
                 setIsValid(true);
                 onKeyChange(true);
                 toast.success("Connected! You're all set. Key encrypted.");
-            } catch (error: any) {
-                toast.error(error.message || "Failed to save key");
+            } catch (error: unknown) {
+                const err = error as Error;
+                toast.error(err.message || "Failed to save key");
             }
         } else {
             setIsValid(false);
@@ -165,8 +166,14 @@ export function SettingsDialog({ onKeysChange, selectedModel }: SettingsDialogPr
     const [hasGemini, setHasGemini] = useState(false);
     const [storageUsage, setStorageUsage] = useState(0);
 
+    // Hydration check
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setMounted(true);
+    }, []);
+
+    // Sync state
+    useEffect(() => {
         getStoredAPIKeyAsync(selectedModel).then(key => {
             const hasKey = !!key;
             setHasGemini(hasKey);
@@ -175,6 +182,7 @@ export function SettingsDialog({ onKeysChange, selectedModel }: SettingsDialogPr
 
         // Get storage usage
         const stats = getStorageStats();
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setStorageUsage(Math.round(stats.quotaPercentage));
     }, [onKeysChange, selectedModel, open]);
 
@@ -276,8 +284,9 @@ export function SettingsDialog({ onKeysChange, selectedModel }: SettingsDialogPr
                                     // Update storage usage
                                     const stats = getStorageStats();
                                     setStorageUsage(Math.round(stats.quotaPercentage));
-                                } catch (error: any) {
-                                    toast.error(error.message || "Failed to import backup");
+                                } catch (error: unknown) {
+                                    const err = error as Error;
+                                    toast.error(err.message || "Failed to import backup");
                                 }
 
                                 // Reset input

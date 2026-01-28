@@ -62,11 +62,13 @@ export async function POST(req: NextRequest) {
         "Transfer-Encoding": "chunked",
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("API Error (generate-prd):", error);
 
-    const status = error?.status || 500;
-    const message = error?.message || "Internal server error";
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const err = error as any;
+    const status = err?.status || 500;
+    const message = err?.message || "Internal server error";
 
     return NextResponse.json(
       { error: message },

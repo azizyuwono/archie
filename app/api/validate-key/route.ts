@@ -24,11 +24,13 @@ export async function POST(req: NextRequest) {
     await geminiModel.countTokens("validate");
 
     return NextResponse.json({ valid: true });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("API Key Validation Error:", error);
     
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const err = error as any;
     return NextResponse.json(
-      { valid: false, error: error?.message || "Validation failed" },
+      { valid: false, error: err?.message || "Validation failed" },
       { status: 400 }
     );
   }

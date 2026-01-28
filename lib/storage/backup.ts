@@ -12,12 +12,12 @@ import { APP_CONFIG } from '@/lib/config';
 export interface BackupData {
   version: string;
   exportDate: string;
-  history: any[];
+  history: unknown[];
   settings: {
     hasGeminiKey: boolean;
     // Note: API keys are NOT included in backups for security
   };
-  generationState?: any;
+  generationState?: unknown;
 }
 
 /**

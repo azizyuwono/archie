@@ -1,5 +1,6 @@
 import type { Config } from "tailwindcss";
 import tailwindcssAnimate from "tailwindcss-animate";
+import typography from "@tailwindcss/typography";
 
 const config: Config = {
     content: [
@@ -69,7 +70,7 @@ const config: Config = {
   },
   plugins: [
     tailwindcssAnimate,
-    require('@tailwindcss/typography'),
+    typography,
   ],
 } satisfies Config;
 export default config;

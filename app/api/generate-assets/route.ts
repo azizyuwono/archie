@@ -59,11 +59,13 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json(json);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("API Error (generate-assets):", error);
 
-    const status = error?.status || 500;
-    const message = error?.message || "Internal server error";
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const err = error as any;
+    const status = err?.status || 500;
+    const message = err?.message || "Internal server error";
 
     return NextResponse.json(
       { error: message },
