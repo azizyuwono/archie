@@ -156,7 +156,7 @@ export const secureStorage = {
         return await decryptValue(envelope.data);
       }
       // Valid JSON but not our envelope format - treat as plaintext
-    } catch (e) {
+    } catch (_error) {
       // If it looks like our envelope format but decryption failed, remove it
       if (raw.startsWith('{') && raw.includes('"version"') && raw.includes('"data"')) {
         console.warn('[secureStorage] Removing corrupted encrypted data');

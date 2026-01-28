@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useCallback } from "react";
 import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -23,40 +23,40 @@ export function MarkdownRenderer({ content, className = "" }: MarkdownRendererPr
     // Track copied sections
     const [copiedSection, setCopiedSection] = useState<string | null>(null);
 
-    // Extract section content for copying
-    const extractSectionContent = (heading: string): string => {
-        const lines = content.split('\n');
-        let capturing = false;
-        const capturedLines: string[] = [];
-
-        // Find heading level
-        const headingMatch = heading.match(/^(#+)/);
-        if (!headingMatch) return '';
-        const headingLevel = headingMatch[1].length;
-
-        for (const line of lines) {
-            // Start capturing when we hit the target heading
-            if (line.trim().startsWith(heading.trim())) {
-                capturing = true;
-                capturedLines.push(line);
-                continue;
-            }
-
-            // Stop at next same-level heading
-            if (capturing) {
-                const currentHeadingMatch = line.match(/^(#+)\s/);
-                if (currentHeadingMatch && currentHeadingMatch[1].length <= headingLevel) {
-                    break;
-                }
-                capturedLines.push(line);
-            }
-        }
-
-        return capturedLines.join('\n').trim();
-    };
-
     // Copy section handler
-    const handleCopySection = async (heading: string) => {
+    const handleCopySection = useCallback(async (heading: string) => {
+        // Extract section content for copying
+        const extractSectionContent = (targetHeading: string): string => {
+            const lines = content.split('\n');
+            let capturing = false;
+            const capturedLines: string[] = [];
+
+            // Find heading level
+            const headingMatch = targetHeading.match(/^(#+)/);
+            if (!headingMatch) return '';
+            const headingLevel = headingMatch[1].length;
+
+            for (const line of lines) {
+                // Start capturing when we hit the target heading
+                if (line.trim().startsWith(targetHeading.trim())) {
+                    capturing = true;
+                    capturedLines.push(line);
+                    continue;
+                }
+
+                // Stop at next same-level heading
+                if (capturing) {
+                    const currentHeadingMatch = line.match(/^(#+)\s/);
+                    if (currentHeadingMatch && currentHeadingMatch[1].length <= headingLevel) {
+                        break;
+                    }
+                    capturedLines.push(line);
+                }
+            }
+
+            return capturedLines.join('\n').trim();
+        };
+
         const sectionContent = extractSectionContent(heading);
         if (!sectionContent) {
             toast.error('Could not extract section');
@@ -68,10 +68,10 @@ export function MarkdownRenderer({ content, className = "" }: MarkdownRendererPr
             setCopiedSection(heading);
             toast.success(`Copied ${heading}`);
             setTimeout(() => setCopiedSection(null), 2000);
-        } catch (err) {
+        } catch {
             toast.error('Failed to copy');
         }
-    };
+    }, [content]);
 
     // Memoize components to prevent recreation on every render
     const components: Components = useMemo(() => {
@@ -109,7 +109,6 @@ export function MarkdownRenderer({ content, className = "" }: MarkdownRendererPr
                 // Check if this is a "Prompt X:" heading
                 const headingText = String(children);
                 const isPromptSection = /^Prompt \d+:/i.test(headingText);
-                const id = `heading-${slugify(headingText)}`;
 
                 if (isPromptSection) {
                     const fullHeading = `### ${headingText}`;
@@ -192,7 +191,7 @@ export function MarkdownRenderer({ content, className = "" }: MarkdownRendererPr
                 </td>
             ),
             // Code Block Handling
-            code({ node, className, children, ...props }: any) {
+            code({ className, children, ...props }: React.ComponentPropsWithoutRef<'code'>) {
                 const match = /language-(\w+)/.exec(className || "");
                 const isInline = !match && !String(children).includes("\n");
 
@@ -227,7 +226,7 @@ export function MarkdownRenderer({ content, className = "" }: MarkdownRendererPr
                 </blockquote>
             )
         };
-    }, [copiedSection]); // Add copiedSection to deps
+    }, [copiedSection, handleCopySection]);
 
     return (
         <article className={`prose prose-sm prose-zinc max-w-none ${className}`}>

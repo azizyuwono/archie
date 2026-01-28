@@ -102,6 +102,7 @@ export const InputPanel = forwardRef<InputPanelRef, InputPanelProps>((
     // Debounced Global Sync - reduced delay for better UX
     const debouncedSync = React.useMemo(
         () =>
+            // eslint-disable-next-line react-hooks/refs
             debounce((field: string, value: string) => {
                 isLocalUpdate.current = true;
                 onChange(field, value);

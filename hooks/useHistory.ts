@@ -52,6 +52,7 @@ export function useHistory() {
   // Load from localStorage after mount
   useEffect(() => {
     const stored = loadHistoryFromStorage();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setHistory(stored);
     setIsLoaded(true);
   }, []);

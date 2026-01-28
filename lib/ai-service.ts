@@ -4,8 +4,6 @@ import { secureStorage } from "@/lib/storage/secure";
 import { detectStackRules } from "@/lib/knowledge-base";
 import { z } from "zod";
 
-
-
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // 1. CONFIGURATION & TYPES
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -92,17 +90,10 @@ function sanitize(str: string): string {
 }
 
 /**
- * Wrap user input in XML tags for prompt injection protection
- */
-function wrapUserInput(content: string, tagName: string): string {
-  return `<${tagName}>${sanitize(content)}</${tagName}>`;
-}
-
-/**
  * Mengubah JSON Object/Array menjadi String Markdown secara rekursif.
  * Penyelamat jika AI mengembalikan Object alih-alih String.
  */
-function jsonToMarkdown(data: any, depth = 0): string {
+function jsonToMarkdown(data: unknown, depth = 0): string {
   if (typeof data === 'string') return data;
   if (typeof data === 'number' || typeof data === 'boolean') return String(data);
   if (data === null || data === undefined) return '';
@@ -128,24 +119,31 @@ function jsonToMarkdown(data: any, depth = 0): string {
   return String(data);
 }
 
-async function safeAwaitText(maybeResponse: any): Promise<string | null> {
+async function safeAwaitText(maybeResponse: unknown): Promise<string | null> {
   try {
     if (!maybeResponse) return null;
     if (typeof maybeResponse === "string") return maybeResponse;
 
-    if (typeof maybeResponse.text === "function") {
-      const t = await maybeResponse.text();
+    const responseObj = maybeResponse as {
+      text?: () => Promise<string> | string;
+      candidates?: { content?: { parts?: { text?: string }[] } }[];
+      output?: { text?: string };
+      outputText?: string;
+    };
+
+    if (typeof responseObj.text === "function") {
+      const t = await responseObj.text();
       return typeof t === "string" ? t : String(t);
     }
     
-    if (Array.isArray(maybeResponse.candidates) && maybeResponse.candidates.length) {
-      return maybeResponse.candidates
-        .map((c: any) => c.content?.parts?.map((p: any) => p.text).join("") || "")
+    if (Array.isArray(responseObj.candidates) && responseObj.candidates.length) {
+      return responseObj.candidates
+        .map((c) => c.content?.parts?.map((p) => p.text).join("") || "")
         .join("\n");
     }
 
-    if (maybeResponse.output?.text) return maybeResponse.output.text;
-    if (typeof maybeResponse.outputText === "string") return maybeResponse.outputText;
+    if (responseObj.output?.text) return responseObj.output.text;
+    if (typeof responseObj.outputText === "string") return responseObj.outputText;
 
     return JSON.stringify(maybeResponse);
   } catch (e) {
@@ -162,7 +160,7 @@ function repairJSON(jsonStr: string): string {
   
   // Fix 1: Replace actual newlines inside string values with \n
   // Using [\s\S] instead of dotall flag (s) for ES2017 compatibility
-  repaired = repaired.replace(/"([\s\S]*?)"/g, (match, inner) => {
+  repaired = repaired.replace(/"([\s\S]*?)"/g, (_, inner) => {
     // Inside this quoted string, escape all problematic characters
     let fixed = inner;
     
@@ -189,7 +187,7 @@ function repairJSON(jsonStr: string): string {
 /**
  * Stack-Based JSON Extractor with Aggressive Repair
  */
-function extractJSONFromText<T = any>(text: string): T | null {
+function extractJSONFromText<T = unknown>(text: string): T | null {
   if (!text || typeof text !== "string") return null;
 
   // Strategy 1: Try code fence extraction first
@@ -212,13 +210,13 @@ function extractJSONFromText<T = any>(text: string): T | null {
     
     try {
       return JSON.parse(fenceContent) as T;
-    } catch (e1) {
+    } catch {
       // Try repair
       try {
         const repaired = repairJSON(fenceContent);
         console.warn('[JSON Extract] Fence content repaired');
         return JSON.parse(repaired) as T;
-      } catch (e2) {
+      } catch {
         // This fence didn't work, try next one
         continue;
       }
@@ -240,7 +238,7 @@ function extractJSONFromText<T = any>(text: string): T | null {
         const candidate = text.slice(start, i + 1);
         try {
           return JSON.parse(candidate) as T;
-        } catch (e1) {
+        } catch {
           // Try repair
           try {
             const repaired = repairJSON(candidate);
@@ -258,13 +256,13 @@ function extractJSONFromText<T = any>(text: string): T | null {
   // Strategy 3: Direct parse (last resort)
   try {
     return JSON.parse(text) as T;
-  } catch (e1) {
+  } catch {
     // Final attempt: repair then parse
     try {
       const repaired = repairJSON(text);
       console.warn('[JSON Extract] Direct parse repaired');
       return JSON.parse(repaired) as T;
-    } catch (e2) {
+    } catch {
       console.error('[JSON Extract] All strategies failed');
       return null;
     }
@@ -279,7 +277,7 @@ async function callGemini<T>(
   userPrompt: string,
   model: AIModel,
   apiKey: string,
-  customParser?: (json: any) => T,
+  customParser?: (json: unknown) => T,
   opts?: { temperature?: number; timeoutMs?: number; maxRetries?: number; useJsonMode?: boolean }
 ): Promise<T> {
   if (!apiKey?.trim()) {
@@ -321,11 +319,11 @@ async function callGemini<T>(
         new Promise((_, reject) => {
             controller.signal.addEventListener('abort', () => reject(new Error("TIMEOUT")));
         })
-      ]) as any;
+      ]) as { response?: unknown } | unknown;
 
       clearTimeout(timeoutId);
 
-      const content = await safeAwaitText(result.response ?? result);
+      const content = await safeAwaitText((result as { response?: unknown })?.response ?? result);
       
       if (!content) throw { message: "Empty response from AI", code: "UNKNOWN" };
 
@@ -380,22 +378,24 @@ async function callGemini<T>(
       if (customParser) return customParser(json);
       return json as T;
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       clearTimeout(timeoutId);
       
-      if (error.message === "TIMEOUT" || error.name === "AbortError") {
+      const err = error as Error & { status?: number; code?: string };
+
+      if (err.message === "TIMEOUT" || err.name === "AbortError") {
         throw { message: "Request timed out.", code: "TIMEOUT" } as AIServiceError;
       }
 
-      if (error?.code && error?.message) throw error;
+      if (err?.code && err?.message) throw error;
 
-      const msg = (error?.message || "").toLowerCase();
-      if (msg.includes("api key") || error?.status === 403) throw { message: "Invalid API Key.", code: "INVALID_API_KEY" } as AIServiceError;
-      if (msg.includes("rate limit") || error?.status === 429) throw { message: "Rate limit exceeded.", code: "RATE_LIMIT" } as AIServiceError;
+      const msg = (err?.message || "").toLowerCase();
+      if (msg.includes("api key") || err?.status === 403) throw { message: "Invalid API Key.", code: "INVALID_API_KEY" } as AIServiceError;
+      if (msg.includes("rate limit") || err?.status === 429) throw { message: "Rate limit exceeded.", code: "RATE_LIMIT" } as AIServiceError;
 
       if (attempt <= maxRetries) continue;
 
-      throw { message: error.message || "Network Error", code: "NETWORK_ERROR" } as AIServiceError;
+      throw { message: err.message || "Network Error", code: "NETWORK_ERROR" } as AIServiceError;
     }
   }
 
@@ -421,8 +421,20 @@ function getDeviceContext(device: string): string {
  * Enhanced for 10/10 production-ready, opinionated output
  */
 export function buildPRDSystemPrompt(input: { techStack: string, device: string, vibe: string }): string {
-  const tech = sanitize(input.techStack);
-  const device = sanitize(input.device);
+  // Removed unused tech and device variables, but we might want to use them?
+  // Actually, the original code assigned them but didn't use them in the prompt string below?
+  // Let's check the original string.
+  // The original prompt string was static except for `vibe`.
+  // Wait, the prompt DOES seem to be static in the original file I read.
+  // "Framework: Next.js (latest App Router)" etc. are hardcoded in the prompt text.
+  // That seems like a bug or a limitation in the original code if it ignores techStack and device.
+  // However, I should probably inject them if they are passed.
+
+  // The original prompt text includes:
+  // "Use ACTUAL tech from user's input or infer the BEST choices..."
+  // So it relies on the user input part of the prompt, not the system prompt variables.
+  // So removing the variables is correct for cleanup.
+
   const vibe = sanitize(input.vibe);
 
   return `
@@ -1318,18 +1330,19 @@ export async function generatePRDDraft(input: DraftInput): Promise<ReadableStrea
         // Close stream when complete
         controller.close();
         
-      } catch (error: any) {
+      } catch (error: unknown) {
         // Handle errors gracefully
-        const msg = (error?.message || "").toLowerCase();
+        const err = error as Error & { status?: number };
+        const msg = (err?.message || "").toLowerCase();
         
-        if (msg.includes("api key") || error?.status === 403) {
+        if (msg.includes("api key") || err?.status === 403) {
           controller.error({ message: "Invalid API Key.", code: "INVALID_API_KEY" });
-        } else if (msg.includes("rate limit") || error?.status === 429) {
+        } else if (msg.includes("rate limit") || err?.status === 429) {
           controller.error({ message: "Rate limit exceeded.", code: "RATE_LIMIT" });
         } else if (msg.includes("timeout")) {
           controller.error({ message: "Request timed out.", code: "TIMEOUT" });
         } else {
-          controller.error({ message: error.message || "Network Error", code: "NETWORK_ERROR" });
+          controller.error({ message: err.message || "Network Error", code: "NETWORK_ERROR" });
         }
       }
     },
@@ -1384,18 +1397,23 @@ export async function generateFinalAssets(input: FinalInput): Promise<{ masterPr
   `;
 
   return callGemini(systemPrompt, userMessage, input.model, input.apiKey, (json) => {
-    if (!json.masterPrompt || !json.cursorRules) {
+    if (typeof json !== 'object' || json === null) {
+        throw { message: "Invalid JSON response", code: "PARSE_ERROR" };
+    }
+    const safeJson = json as Record<string, unknown>;
+
+    if (!safeJson.masterPrompt || !safeJson.cursorRules) {
       throw { message: "Missing keys", code: "PARSE_ERROR" };
     }
     
-    let prompt = json.masterPrompt;
-    let rules = json.cursorRules;
+    let prompt = safeJson.masterPrompt;
+    let rules = safeJson.cursorRules;
     
     // Ensure Strings
     if (typeof prompt !== 'string') prompt = jsonToMarkdown(prompt);
     if (typeof rules !== 'string') rules = jsonToMarkdown(rules);
     
-    return { masterPrompt: prompt, cursorRules: rules };
+    return { masterPrompt: prompt as string, cursorRules: rules as string };
   }, { temperature: 0.2, timeoutMs: 120000, useJsonMode: true, maxRetries: 2 });
 }
 
@@ -1413,8 +1431,9 @@ export async function storeAPIKey(_model?: AIModel, apiKey?: string): Promise<vo
 
   try {
     await secureStorage.setItem(APP_CONFIG.STORAGE_KEYS.GEMINI_KEY, apiKey);
-  } catch (error: any) {
-    if (error.message === 'QUOTA_EXCEEDED') throw new Error('Storage quota exceeded.');
+  } catch (error: unknown) {
+    const err = error as Error;
+    if (err.message === 'QUOTA_EXCEEDED') throw new Error('Storage quota exceeded.');
     throw new Error('Failed to save API key securely');
   }
 }
@@ -1424,7 +1443,7 @@ export async function getStoredAPIKeyAsync(_model?: AIModel): Promise<string> {
   try {
     const key = await secureStorage.getItem(APP_CONFIG.STORAGE_KEYS.GEMINI_KEY);
     return key || "";
-  } catch (error) {
+  } catch {
     return "";
   }
 }
@@ -1444,7 +1463,7 @@ export async function validateAPIKey(model: AIModel, apiKey: string): Promise<bo
     if (!response.ok) return false;
     const data = await response.json();
     return data.valid === true;
-  } catch (e) {
+  } catch {
     return false;
   }
 }

@@ -153,11 +153,12 @@ export function useAssetGeneration({ formData, editablePRD, setStep, addToHistor
 
             fireConfetti();
             haptics.success();
-        } catch (error: any) {
+        } catch (error: unknown) {
+            const err = error as Error;
             progressEstimation.cancel();
-            if (error.name !== "AbortError") {
+            if (err.name !== "AbortError") {
                 toast.error('❌ Failed to generate assets', {
-                    description: error.message || 'Please try again',
+                    description: err.message || 'Please try again',
                     duration: 5000,
                     id: 'asset-gen' // Replace the loading toast
                 });
